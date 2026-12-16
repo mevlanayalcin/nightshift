@@ -1,0 +1,55 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node 22.24.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.24.0
+
+      - name: Install gitleaks v8.30.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz'
+          sha256='551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+          archive="$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"
+          dest="$RUNNER_TEMP/gitleaks"
+          curl -fsSL --proto '=https' --proto-redir '=https' -o "$archive" "$url"
+          echo "$sha256  $archive" | sha256sum --check --strict -
+          mkdir -p "$dest"
+          tar -xzf "$archive" -C "$dest"
+          gitleaks_bin="$dest/gitleaks"
+          test -x "$gitleaks_bin"
+          version="$("$gitleaks_bin" version)"
+          case "$version" in
+            8.30.1|v8.30.1) ;;
+            *) echo "unexpected gitleaks version: $version" >&2; exit 1 ;;
+          esac
+          echo "$dest" >> "$GITHUB_PATH"
+
+      - name: Secret scan
+        run: gitleaks git --redact .
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Test
+        run: npm run coverage
