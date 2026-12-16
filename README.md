@@ -61,6 +61,21 @@ Fix proposals made through Tirion happen before review and require operator-cont
 verification on the same patch SHA-256 digest. A missing or mismatched verification holds. A
 Reviewer `READY` is advisory, and nothing is pushed, merged or applied automatically.
 
+The verify adapter is called with `null` when there is no patch, otherwise with
+`{sha, issueKey}`, where `issueKey` is the key Scout picked. It returns
+`{testsPassed, gate, sha, issue}`: `sha` is the full 64-hex SHA-256 of the applied patch, and
+`issue` must come from a fresh query of that one key, as `{key, status, resolution}` plus any
+fields of the query response. A run is READY only when the patch changed, tests pass, both
+gates read `OK`, the digest matches exactly, and that fresh issue is the same key with status
+`RESOLVED` or `CLOSED` and resolution `FIXED`. Only that key leaves the failing list; every
+other finding keeps the run on HOLD. The verification checkpoint stores only normalized
+evidence fields. The editor summary is stored separately.
+
+Restarting a run reuses its checkpoints. A run started under an older plan therefore cannot
+resume. The first step is named `v2-<revision>`. A run recorded under `source-<revision>`
+stops with `EPLAN` rather than replaying a decision made before issue evidence was required.
+Start such runs under a new run ID.
+
 The proposalAdapter in src/proposal.mjs runs Tirion in a new private directory outside the source tree.
 It sends a short code excerpt to Adaption. Use it only with approved, non-sensitive code.
 It writes an unapplied one-line diff for the operator to inspect. The SHA-256 digest identifies those exact bytes.

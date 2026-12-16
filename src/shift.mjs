@@ -74,10 +74,33 @@ export function readFix(raw) {
   return { changed: raw.changed, sha, costUsd: amount(raw.costUsd), usage: isObj(raw.usage) ? raw.usage : null };
 }
 
-/** Verify adapter output: a real execution result, or the run stops. */
-export function readVerify(raw) {
+const DIGEST_RE = /^[0-9a-f]{64}$/;
+const FIXED_STATUSES = new Set(['RESOLVED', 'CLOSED']);
+
+/**
+ * Verify adapter output: a real execution result, or the run stops. fixed is true only when
+ * the adapter's fresh issue query names the same key with a resolved status and FIXED
+ * resolution; anything the adapter says about the issue is otherwise dropped.
+ */
+export function readVerify(raw, issueKey) {
   const gate = safeText(raw?.gate);
-  return { testsPassed: raw?.testsPassed === true, gate, gateOk: gate === 'OK', sha: asSha(raw?.sha) };
+  const sha = asSha(raw?.sha);
+  const key = asKey(issueKey);
+  const found = isObj(raw?.issue) ? raw.issue : null;
+  const status = FIXED_STATUSES.has(found?.status) ? found.status : null;
+  const resolution = found?.resolution === 'FIXED' ? 'FIXED' : null;
+  const fixed = key !== null && found?.key === key && status !== null && resolution !== null;
+  return {
+    testsPassed: raw?.testsPassed === true,
+    gate,
+    gateOk: gate === 'OK',
+    sha,
+    digestOk: sha !== null && DIGEST_RE.test(sha),
+    issueKey: key,
+    issueStatus: status,
+    issueResolution: resolution,
+    fixed,
+  };
 }
 
 /** Scout adapter output: a pick that must be one of the offered issue keys. */
@@ -106,9 +129,9 @@ export async function shift({ directory, runId, source, adapters } = {}) {
   }
 
   const results = await journey(directory, runId, [
-    [`source-${revision}`, async () => readSnapshot(await adapters.snapshot(), revision), 'retrySafe'],
+    [`v2-${revision}`, async () => readSnapshot(await adapters.snapshot(), revision), 'retrySafe'],
     ['snapshot', async (r) => {
-      const snap = r[`source-${revision}`];
+      const snap = r[`v2-${revision}`];
       if (!snap || !Array.isArray(snap.issues)) throw fail('shift: snapshot step result missing');
       return { revision: snap.revision, gate: snap.gate, issues: snap.issues, eligible: snap.issues.length };
     }],
@@ -123,20 +146,29 @@ export async function shift({ directory, runId, source, adapters } = {}) {
       return readFix(await adapters.fix(picked));
     }],
     ['verify', async (r) => {
-      const patchSha = r.fix.skipped === true ? null : r.fix.sha;
-      return readVerify(await adapters.verify(patchSha === null ? null : { sha: patchSha }));
+      const patchSha = r.fix.changed === true ? r.fix.sha : null;
+      // A patch exists only when the fix changed something; the picked key travels with it
+      // so the adapter can re-read that one issue. No patch keeps the old null call.
+      const issueKey = patchSha === null ? null : r.scout.value;
+      const patch = patchSha === null ? null : { sha: patchSha, issueKey };
+      return readVerify(await adapters.verify(patch), issueKey);
     }],
     ['reviewer', async (r) => {
       const fix = r.fix;
       const v = r.verify;
+      const picked = r.scout.skipped === true ? null : r.scout.value;
       const failing = r.snapshot.issues.filter((i) => i.rule !== null).map((i) => i.key);
       const changed = fix.skipped !== true && fix.changed === true;
       const gateOk = v.gateOk === true && r.snapshot.gate === 'OK';
-      const proven = changed && v.testsPassed && gateOk && v.sha !== null && v.sha === fix.sha && v.sha !== revision;
-      const request = { testsPassed: v.testsPassed, gateOk, failing: proven ? [] : failing };
+      const shaOk = v.sha !== null && v.sha === fix.sha && v.sha !== revision;
+      const proven = changed && v.testsPassed && gateOk && shaOk && v.fixed === true && v.digestOk === true;
+      // Proven removes only the fixed key; every other finding stays reported.
+      const remaining = proven ? failing.filter((k) => k !== picked) : failing;
+      const request = { testsPassed: v.testsPassed, gateOk, fixed: v.fixed === true, failing: remaining };
       const out = await reviewer(request);
       const requested = isObj(out) && out.value === 'READY' ? 'READY' : 'HOLD';
-      return { request, requested, costUsd: amount(out?.costUsd), usage: out?.usage, verdict: proven && requested === 'READY' ? 'READY' : 'HOLD' };
+      const settled = proven && remaining.length === 0;
+      return { request, requested, costUsd: amount(out?.costUsd), usage: out?.usage, verdict: settled && requested === 'READY' ? 'READY' : 'HOLD' };
     }],
     ['editor', async (r) => {
       const counters = {
@@ -160,7 +192,11 @@ export async function shift({ directory, runId, source, adapters } = {}) {
     issues: snapshot.eligible,
     scout: scouted.skipped === true ? null : scouted.value,
     fix: fix.skipped === true ? null : { changed: fix.changed, sha: fix.sha },
-    verify: { testsPassed: verify.testsPassed, gate: verify.gate, sha: verify.sha },
+    verify: {
+      testsPassed: verify.testsPassed, gate: verify.gate, sha: verify.sha,
+      issueKey: verify.issueKey, issueStatus: verify.issueStatus,
+      issueResolution: verify.issueResolution, fixed: verify.fixed,
+    },
     reviewer: { requested: review.requested, verdict: review.verdict },
     editor: handoff.summary,
     costUsd: costs.length === (fix.skipped ? 2 : 4) ? Number(costs.reduce((a, b) => a + b, 0).toFixed(10)) : null,
