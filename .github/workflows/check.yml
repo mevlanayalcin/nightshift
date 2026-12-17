@@ -53,3 +53,11 @@ jobs:
 
       - name: Test
         run: npm run coverage
+
+      - name: Verify published evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict runs/SHA256SUMS
+          npm run morning -- runs/night-shift.log d95a6818c07c79f250a7f8a185280c5818786ab9c4c03ec8a1262409e2a6cbe8 "$RUNNER_TEMP/morning.html"
+          cmp "$RUNNER_TEMP/morning.html" runs/morning.html

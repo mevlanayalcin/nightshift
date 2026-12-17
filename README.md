@@ -2,7 +2,7 @@
 
 **Can I merge this in the morning?** Dawn Ledger gives you the exact review, the evidence behind it and the work left on hold. A disappearing SonarQube issue is never enough to claim a fix.
 
-[Watch the demo (MP4)](https://raw.githubusercontent.com/mevlanayalcin/nightshift/main/demo/dawn-ledger.mp4) · [Run log](runs/night-shift.log) · [Repair evidence](runs/repair.json) · [Checksums](runs/SHA256SUMS)
+[Watch the demo (MP4)](https://raw.githubusercontent.com/mevlanayalcin/nightshift/main/demo/dawn-ledger.mp4) · [Run log](runs/night-shift.log) · [Repair evidence](runs/repair.json) · [Checksums](runs/SHA256SUMS) · [SonarQube Cloud](https://sonarcloud.io/dashboard?id=mevlanayalcin_nightshift) · [CI checks](https://github.com/mevlanayalcin/nightshift/actions/workflows/check.yml)
 
 ### Inspect the handoff offline
 
@@ -22,7 +22,7 @@ npm run recovery
 * **Separate repair after the shift.** Scout prioritised Web:S7039 in the report template. Reviewer held the change. Tirion pinned the script and style hashes and supplied a heading. Local SonarQube then marked both original keys CLOSED / FIXED, including Web:S6850. Reviewer returned READY. Compare [the change](https://github.com/mevlanayalcin/nightshift/compare/214c9b2...e1eae0f) with the [redacted evidence](runs/repair.json).
 * **Live restart demonstration.** A separate worker deliberately calls `process.exit(75)` during a retry-safe comparison batch. A fresh process opens the same SQLite database. It repeats the interrupted batch, skips the committed Reviewer call and runs Editor. [The filtered transcript](runs/demo.log) records the two processes. The recovery tests also exercise interrupted steps that cannot safely be retried.
 
-All SonarQube results in these files are from the local server. The release contains improvements made after the original shift. No changes are automatically merged.
+All SonarQube results in the archived evidence are from the local server. The release contains improvements made after the original shift. No changes are automatically merged.
 
 
 Operator guide for this repository. Licence MIT. Built with Tirion.
