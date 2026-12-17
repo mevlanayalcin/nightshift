@@ -15,6 +15,7 @@ Options:
   --json            print machine JSON instead of Markdown
   --out <file>      write to <file> instead of stdout (errors still go to stderr)
   --strict          exit 4 when a snapshot is paginated or has unknown totals
+  Boolean options accept =true/=false or a separate true/false (lowercase).
   -h, --help        show this help and exit 0
   -V, --version     show the version and exit 0
 
@@ -25,8 +26,46 @@ Statuses:  new, reopened, still_present, resolved, absent, incomplete.
 
 const FLAGS = new Set(['json', 'strict', 'help', 'h', 'version', 'V']);
 const VALUES = new Set(['before', 'after', 'gate', 'out']);
+const BOOLEAN_LITERALS = new Map([['true', true], ['false', false]]);
+const CANONICAL = { h: 'help', V: 'version' };
 
 export class UsageError extends Error {}
+
+/** Map a documented alias to its canonical option name. */
+function canonicalKey(key) {
+  return CANONICAL[key] ?? key;
+}
+
+/** Turn a bare or assigned boolean option into true/false, rejecting malformed values. */
+function booleanValue(key, assigned) {
+  if (assigned === undefined) return true;
+  const value = BOOLEAN_LITERALS.get(assigned);
+  if (value === undefined) throw new UsageError(`--${key} expects true or false, got: ${assigned}`);
+  return value;
+}
+
+/** A separated value is only taken when it is not another option and is a lone lowercase boolean. */
+function separatedBoolean(key, next) {
+  if (next === undefined || next.startsWith('--')) return { value: true, consumed: false };
+  if (!BOOLEAN_LITERALS.has(next)) return { value: true, consumed: false };
+  return { value: booleanValue(key, next), consumed: true };
+}
+
+/** A value option needs a non-empty path that is not another option. */
+function valuePath(key, assigned, next) {
+  const value = assigned === undefined ? next : assigned;
+  const missing = value === undefined || value === '' || (assigned === undefined && value.startsWith('--'));
+  if (missing) throw new UsageError(`--${key} needs a file path`);
+  return value;
+}
+
+/** Store one option, refusing a repeat of the same canonical name. */
+function put(opts, seen, key, value) {
+  const target = canonicalKey(key);
+  if (seen.has(target)) throw new UsageError(`--${target} given more than once`);
+  seen.add(target);
+  opts[target] = value;
+}
 
 /** Parse argv (after the node binary and script) into options. Throws UsageError. */
 export function parseArgs(argv) {
@@ -38,19 +77,19 @@ export function parseArgs(argv) {
     const name = arg.replace(/^--?/, '');
     const eq = name.indexOf('=');
     const key = eq === -1 ? name : name.slice(0, eq);
-    if (seen.has(key)) throw new UsageError(`--${key} given more than once`);
-    seen.add(key);
-    if (key === 'help' || key === 'h') { opts.help = true; continue; }
-    if (key === 'version' || key === 'V') { opts.version = true; continue; }
-    if (FLAGS.has(key)) { opts[key] = true; continue; }
-    if (!VALUES.has(key)) throw new UsageError(`unknown option: --${key}`);
-    const value = eq === -1 ? argv[++i] : name.slice(eq + 1);
-    if (value === undefined || value === '' || (eq === -1 && value.startsWith('--'))) {
-      throw new UsageError(`--${key} needs a file path`);
+    const assigned = eq === -1 ? undefined : name.slice(eq + 1);
+    if (FLAGS.has(key)) {
+      const bare = booleanValue(key, assigned);
+      if (assigned !== undefined) { put(opts, seen, key, bare); continue; }
+      const separated = separatedBoolean(key, argv[i + 1]);
+      if (separated.consumed) i++;
+      put(opts, seen, key, separated.value);
+      continue;
     }
-    const target = key === 'out' ? 'out' : key;
-    if (opts[target] !== null) throw new UsageError(`--${key} given more than once`);
-    opts[target] = value;
+    if (!VALUES.has(key)) throw new UsageError(`unknown option: --${key}`);
+    if (seen.has(canonicalKey(key))) throw new UsageError(`--${key} given more than once`);
+    if (assigned === undefined) { put(opts, seen, key, valuePath(key, assigned, argv[i + 1])); i++; }
+    else put(opts, seen, key, valuePath(key, assigned, undefined));
   }
   if (opts.help || opts.version) return opts;
   for (const required of ['before', 'after']) {
