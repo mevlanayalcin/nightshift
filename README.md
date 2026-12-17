@@ -1,5 +1,30 @@
 # Night Shift / Dawn Ledger
 
+**Can I merge this in the morning?** Dawn Ledger gives you the exact review, the evidence behind it and the work left on hold. A disappearing SonarQube issue is never enough to claim a fix.
+
+[Watch the demo (MP4)](https://raw.githubusercontent.com/mevlanayalcin/nightshift/main/demo/dawn-ledger.mp4) · [Run log](runs/night-shift.log) · [Repair evidence](runs/repair.json) · [Checksums](runs/SHA256SUMS)
+
+### Inspect the handoff offline
+
+Download this repository and open `runs/morning.html` locally. Select any bar and follow its line number to the matching review. To verify the files and rebuild the report from the original UTC log, run the following in a fresh checkout on Linux with Node.js 22.24.0.
+
+```sh
+sha256sum -c runs/SHA256SUMS
+npm ci --ignore-scripts
+npm run morning -- runs/night-shift.log d95a6818c07c79f250a7f8a185280c5818786ab9c4c03ec8a1262409e2a6cbe8 morning.html
+cmp morning.html runs/morning.html
+npm run recovery
+```
+
+### Three distinct pieces of evidence
+
+* **Unattended shift, 17 December 2026.** [30d66d7](https://github.com/mevlanayalcin/nightshift/commit/30d66d7128557bda3b0230b1b5693282e4428c97) ran for 6 h 10 min 02 s. Omega made 38 Reviewer calls against one distinct local SonarQube analysis, then one Editor call. The agent found no eligible issue and made no patch. The 131,136 seeded comparison scenarios were synthetic. The original log contains only structured operational data and retains its original digest.
+* **Separate repair after the shift.** Scout prioritised Web:S7039 in the report template. Reviewer held the change. Tirion pinned the script and style hashes and supplied a heading. Local SonarQube then marked both original keys CLOSED / FIXED, including Web:S6850. Reviewer returned READY. Compare [the change](https://github.com/mevlanayalcin/nightshift/compare/214c9b2...e1eae0f) with the [redacted evidence](runs/repair.json).
+* **Live restart demonstration.** A separate worker deliberately calls `process.exit(75)` during a retry-safe comparison batch. A fresh process opens the same SQLite database. It repeats the interrupted batch, skips the committed Reviewer call and runs Editor. [The filtered transcript](runs/demo.log) records the two processes. The recovery tests also exercise interrupted steps that cannot safely be retried.
+
+All SonarQube results in these files are from the local server. The release contains improvements made after the original shift. No changes are automatically merged.
+
+
 Operator guide for this repository. Licence MIT. Built with Tirion.
 
 Dawn Ledger compares two SonarQube `api/issues/search` snapshots into a Markdown morning

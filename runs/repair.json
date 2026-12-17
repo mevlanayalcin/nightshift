@@ -1,0 +1,24 @@
+{
+  "scope": "Separate local SonarQube repair after the unattended run",
+  "before": "214c9b214919acfba889e6854a36fbfb239e218b",
+  "after": "e1eae0f83f0184f7383b291ec78d0e54616f7ca9",
+  "firstReview": "HOLD",
+  "finalReview": "READY",
+  "findings": [
+    {
+      "rule": "Web:S7039",
+      "line": 5,
+      "selectedByScout": true,
+      "status": "CLOSED",
+      "resolution": "FIXED"
+    },
+    {
+      "rule": "Web:S6850",
+      "line": 22,
+      "selectedByScout": false,
+      "status": "CLOSED",
+      "resolution": "FIXED"
+    }
+  ],
+  "handoff": "Handoff: 3 files changed, 94 tests passed, 0 tests failed, and 0 issues."
+}
