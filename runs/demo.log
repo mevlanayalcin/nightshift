@@ -1,0 +1,54 @@
+2026-12-17T16:23:39.843Z  $ tirion --mode build --prompt "$(cat g3feature.txt)"
+2026-12-17T16:23:39.848Z  Add two npm scripts to package.json with apply_patch.
+2026-12-17T16:23:42.656Z  tirion: session started
+2026-12-17T16:23:44.260Z  tool: read_slice
+2026-12-17T16:23:45.866Z  tool: apply_patch
+2026-12-17T16:23:47.070Z  tool: read_slice
+2026-12-17T16:23:48.674Z  tirion: completed in 6s, 3 tool calls, 1 file, deepseek-v4.1-flash-1017, 46,681 input
+2026-12-17T16:23:49.076Z  $ git diff -- package.json
+2026-12-17T16:23:49.083Z  +    "morning": "node src/morning.mjs",
+2026-12-17T16:23:49.084Z  +    "recovery": "node --test test/durable.test.mjs",
+2026-12-17T16:24:02.840Z  Local SonarQube    /    src/morning.html    /    214c9b214
+2026-12-17T16:24:02.847Z  Omega Reviewer    HOLD
+2026-12-17T16:24:02.849Z    Web:S7039    line 5    ← Omega Scout selected
+2026-12-17T16:24:02.853Z    Web:S6850    line 22
+2026-12-17T16:24:06.061Z  $ git log -1 --format=%s e1eae0f83
+2026-12-17T16:24:06.068Z  Pin offline script and style digests and provide an accessible report heading
+2026-12-17T16:24:06.072Z    Web:S7039    CLOSED / FIXED
+2026-12-17T16:24:06.088Z    Web:S6850    CLOSED / FIXED
+2026-12-17T16:24:06.096Z  Omega Reviewer    READY
+2026-12-17T16:24:06.106Z  Handoff: 3 files changed, 94 tests passed, 0 tests failed, and 0 issues.
+2026-12-17T16:24:11.428Z  $ npm run coverage
+2026-12-17T16:24:16.793Z  tests 94
+2026-12-17T16:24:16.794Z  pass 94
+2026-12-17T16:24:16.802Z  fail 0
+2026-12-17T16:24:16.803Z  skipped 0
+2026-12-17T16:24:16.804Z  duration_ms 4972.813411
+2026-12-17T16:24:16.805Z  all files          |  95.42 |    93.08 |   94.01 |
+2026-12-17T16:24:16.829Z  $ sonar-scanner-npm   /   revision 8eaa8f49a4   /   local
+2026-12-17T16:24:19.559Z  Sensor HTML
+2026-12-17T16:24:34.640Z  QUALITY GATE STATUS: PASSED
+2026-12-17T16:24:38.653Z  $ node worker.mjs "$run"
+2026-12-17T16:24:40.124Z  Worker PID 81428   /   run demo   /   0 prior events
+2026-12-17T16:24:40.212Z  Local SonarQube  8eaa8f49a   gate OK   open 0
+2026-12-17T16:24:40.214Z  Omega Reviewer  /  evaluating 94 passing tests and the live gate
+2026-12-17T16:24:40.909Z  Reviewer  READY   /   tokens in 113   out 4
+2026-12-17T16:24:40.912Z  Compare  /  retry-safe batch  /  400 synthetic scenarios
+2026-12-17T16:24:42.034Z  Compare  100 / 400
+2026-12-17T16:24:43.120Z  Compare  200 / 400
+2026-12-17T16:24:43.123Z  Injected stop inside compare  /  process.exit(75)
+2026-12-17T16:24:43.151Z  Process exited 75   /   worker offline
+2026-12-17T16:24:47.862Z  $ node worker.mjs "$run"
+2026-12-17T16:24:49.358Z  Worker PID 81498   /   run demo   /   4 prior events
+2026-12-17T16:24:49.376Z  Compare  /  retry-safe batch  /  400 synthetic scenarios
+2026-12-17T16:24:50.489Z  Compare  100 / 400
+2026-12-17T16:24:51.583Z  Compare  200 / 400
+2026-12-17T16:24:52.677Z  Compare  300 / 400
+2026-12-17T16:24:53.769Z  Compare  400 / 400
+2026-12-17T16:24:53.773Z  Omega Editor  /  preparing handoff
+2026-12-17T16:24:58.680Z  Editor  /  tokens in 108   out 22
+2026-12-17T16:24:58.682Z  Handoff: 94 tests passed, 0 tests failed, and 0 issues are reported.
+2026-12-17T16:24:58.687Z  SQLite  /  1 resume  /  same run and database
+2026-12-17T16:24:58.688Z    review      starts 1    commits 1
+2026-12-17T16:24:58.690Z    compare     starts 2    commits 1
+2026-12-17T16:24:58.691Z    handoff     starts 1    commits 1
