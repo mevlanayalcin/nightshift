@@ -1,3 +1,4 @@
+import { report } from '../src/morning.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -53,4 +54,17 @@ test('rejects missing records, forged totals, invalid decisions and wrong digest
     const bytes=pack(rows);
     assert.throws(()=>verifyLog(bytes,hash(bytes)));
   }
+});
+test('offline report exposes only typed evidence and refuses a partial stream',()=>{
+  const rows=fixture();
+  rows[1].message='</script><img src="not-a-real-site">';
+  const bytes=pack(rows);
+  const html=report(bytes,hash(bytes));
+  assert.ok(html.includes(hash(bytes)));
+  assert.ok(!html.includes('not-a-real-site'));
+  assert.ok(!html.includes('__LEDGER_DATA__'));
+  assert.ok(!html.includes('script src='));
+  assert.throws(()=>report(bytes,'f'.repeat(64)));
+  const cut=pack(rows.slice(0,-2));
+  assert.throws(()=>report(cut,hash(cut)));
 });
