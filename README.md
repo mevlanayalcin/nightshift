@@ -25,7 +25,17 @@ npm run recovery
 All SonarQube results in the archived evidence are from the local server. The release contains improvements made after the original shift. No changes are automatically merged.
 
 
-Operator guide for this repository. Licence MIT. Built with Tirion.
+## Build and review tools
+
+Tirion CLI was the primary coding tool for this project, including the Omega integration, tests, offline report and CI. We used the Adaption profile with DeepSeek V4.1 Flash 1017. The live Omega agents use that model through a separate provider adapter.
+
+Other AI assistance included Codex GPT-6.3 Astra for coordination, implementation guidance, validation and recording automation, Claude Fable 5.2 through Kiro for planning and review, and Gemini 4 Neon for implementation sequencing. We also used OpenCode and T3 Code for orchestration. This is a solo entry.
+
+## Try the interruption test
+
+Run `npm run recovery` after installation. The Linux test suite starts a child worker, waits for its second step to begin, sends that child SIGKILL and resumes the same journey. It fails if the first step runs twice. No API keys or cloud services are required. See [the recovery tests](test/durable.test.mjs) and [SQLite implementation](src/durable.mjs).
+
+The video uses a separate harness and live Omega calls. Its first worker exits with status 75 after 200 comparisons. In [the transcript](runs/demo.log), compare the two process IDs and the final SQLite counters. Only the interrupted step has two starts.
 
 Dawn Ledger compares two SonarQube `api/issues/search` snapshots into a Markdown morning
 handoff. Night Shift runs a durable, resumable repair attempt over injected adapters, with a
